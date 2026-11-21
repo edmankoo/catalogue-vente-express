@@ -103,16 +103,39 @@ interface PushSubscriptionRow {
   }
 }
 
+/*
+  Appelée depuis le navigateur (supabase.functions.invoke) : sans ces en-têtes,
+  la requête de vérification OPTIONS reçoit 405 et le navigateur bloque l'envoi.
+  Un appel curl n'est pas soumis à CORS, ce qui masquait le problème.
+*/
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  })
+}
+
 Deno.serve(async (req) => {
   try {
+    if (req.method === 'OPTIONS') {
+      return new Response('ok', { headers: CORS_HEADERS })
+    }
+
     if (req.method !== 'POST') {
-      return new Response('Method not allowed', { status: 405 })
+      return new Response('Method not allowed', { status: 405, headers: CORS_HEADERS })
     }
 
     const { product_id, title, price } = await req.json()
 
     if (!product_id || !title) {
-      return new Response('Missing product_id or title', { status: 400 })
+      return new Response('Missing product_id or title', { status: 400, headers: CORS_HEADERS })
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
@@ -125,13 +148,11 @@ Deno.serve(async (req) => {
 
     if (subError) {
       console.error('Erreur récupération subscriptions:', subError)
-      return new Response(JSON.stringify({ error: subError.message }), { status: 500 })
+      return json({ error: subError.message }, 500)
     }
 
     if (!subscriptions || subscriptions.length === 0) {
-      return new Response(JSON.stringify({ sent: 0, total: 0 }), {
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return json({ sent: 0, total: 0 })
     }
 
     const server = await getApplicationServer()
@@ -166,11 +187,9 @@ Deno.serve(async (req) => {
       await supabase.from('push_subscriptions').delete().in('id', staleIds)
     }
 
-    return new Response(JSON.stringify({ sent, total: subscriptions.length }), {
-      headers: { 'Content-Type': 'application/json' },
-    })
+    return json({ sent, total: subscriptions.length })
   } catch (error) {
     console.error('Edge Function error:', error)
-    return new Response(JSON.stringify({ error: String(error) }), { status: 500 })
+    return json({ error: String(error) }, 500)
   }
 })

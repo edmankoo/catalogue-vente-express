@@ -94,6 +94,8 @@ export default function DashboardPage() {
   const [existingImages, setExistingImages] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  // Résultat de l'envoi des notifications après création d'un produit.
+  const [notifyStatus, setNotifyStatus] = useState<{ ok: boolean; text: string } | null>(null)
 
   const [reservations, setReservations] = useState<ReservationRow[]>([])
   const [reservationsLoading, setReservationsLoading] = useState(true)
@@ -193,6 +195,7 @@ export default function DashboardPage() {
     }
     setSaving(true)
     setFormError(null)
+    setNotifyStatus(null)
     try {
       const uploadedUrls: string[] = []
       for (const file of imageFiles) {
@@ -244,13 +247,32 @@ export default function DashboardPage() {
         }
 
         if (newProduct) {
-          await supabase.functions.invoke('send-product-notifications', {
-            body: {
-              product_id: newProduct.id,
-              title: newProduct.title,
-              price: newProduct.price,
-            },
-          })
+          const { data: notifyData, error: notifyError } = await supabase.functions.invoke(
+            'send-product-notifications',
+            {
+              body: {
+                product_id: newProduct.id,
+                title: newProduct.title,
+                price: newProduct.price,
+              },
+            }
+          )
+          if (notifyError) {
+            console.error('Erreur envoi notifications:', notifyError)
+            setNotifyStatus({
+              ok: false,
+              text: 'Produit créé, mais les notifications n\'ont pas pu être envoyées.',
+            })
+          } else {
+            const sent = notifyData?.sent ?? 0
+            setNotifyStatus({
+              ok: sent > 0,
+              text:
+                sent > 0
+                  ? `Produit créé · notification envoyée à ${sent} appareil${sent > 1 ? 's' : ''}.`
+                  : 'Produit créé · aucun appareil abonné aux notifications.',
+            })
+          }
         }
       }
     } catch {
@@ -483,6 +505,13 @@ export default function DashboardPage() {
                   />
                 </div>
                 {formError && <p className="text-xs text-red-500 w-full">{formError}</p>}
+                {notifyStatus && (
+                  <p
+                    className={`text-xs w-full ${notifyStatus.ok ? 'text-green-600' : 'text-orange-600'}`}
+                  >
+                    {notifyStatus.text}
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={saving}
