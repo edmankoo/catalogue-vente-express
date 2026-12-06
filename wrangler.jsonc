@@ -1,0 +1,11 @@
+// Hébergement Cloudflare (Workers, fichiers statiques).
+// Mise en ligne : npm run build puis npx wrangler deploy
+{
+  "name": "venteexpress",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Toute adresse inconnue renvoie index.html (routage React).
+    "not_found_handling": "single-page-application"
+  }
+}

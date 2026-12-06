@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       <h2>Qui peut voir vos données ?</h2>
       <ul>
         <li>L'éditeur du site (le vendeur), qui voit votre nom, téléphone, email et vos réservations.</li>
-        <li>Nos prestataires techniques, qui agissent pour notre compte : Supabase (base de données et comptes) et Vercel (hébergement du site). Ils peuvent traiter des données en dehors de l'Union européenne, avec les garanties prévues par le RGPD (clauses contractuelles types).</li>
+        <li>Nos prestataires techniques, qui agissent pour notre compte : Supabase (base de données et comptes) et Cloudflare (hébergement du site). Ils peuvent traiter des données en dehors de l'Union européenne, avec les garanties prévues par le RGPD (clauses contractuelles types).</li>
       </ul>
 
       <h2>Combien de temps ?</h2>

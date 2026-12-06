@@ -1,7 +1,7 @@
 # Passation — Catalogue Vente Express
 
 Ce document explique à qui appartient quoi, comment l'application est hébergée, et comment la faire vivre sans toucher au code.
-**Il ne contient aucun mot de passe ni aucune clé secrète.** Les secrets restent dans Vercel, Supabase et le fichier `.env` local (jamais envoyé sur GitHub).
+**Il ne contient aucun mot de passe ni aucune clé secrète.** Les secrets restent dans Supabase et les fichiers `.env` locaux (jamais envoyés sur GitHub).
 
 ## 1. L'application en bref
 
@@ -12,21 +12,21 @@ PWA (site installable sur l'écran d'accueil) où un vendeur unique publie des p
 - Le vendeur (rôle ADMIN) gère produits, photos et réservations depuis le tableau de bord.
 - Les clients abonnés reçoivent une notification push à chaque nouveau produit.
 
-Site en production : https://catalogue-vente-express.vercel.app
+Site en production : https://venteexpress.catalogue-vente-express.workers.dev
 
 ## 2. Les trois services (et à qui ils doivent appartenir)
 
 | Service | Rôle | Où |
 |---|---|---|
 | **GitHub** | Stocke le code source | dépôt `catalogue-vente-express` |
-| **Vercel** | Héberge le site, redéploie à chaque mise à jour | projet `catalogue-vente-express` |
+| **Cloudflare** | Héberge le site (offre gratuite) | Worker `venteexpress` |
 | **Supabase** | Base de données, comptes clients, photos, notifications | projet « Super Vente Express Aimeric » |
 
 Tout est sur des offres gratuites. **Le propriétaire de chaque service doit être Aymeric** (voir section 6).
 
 ## 3. Variables et secrets (où sont-ils ?)
 
-**Vercel → Settings → Environment Variables** (nécessaires au site) :
+**Fichiers `.env` et `.env.local` de l'ordinateur qui met en ligne** (nécessaires au site) :
 
 | Nom | Contenu |
 |---|---|
@@ -34,7 +34,7 @@ Tout est sur des offres gratuites. **Le propriétaire de chaque service doit êt
 | `VITE_SUPABASE_ANON_KEY` | Clé publique Supabase (anon) |
 | `VITE_VAPID_PUBLIC_KEY` | Clé publique des notifications push |
 
-Ces variables sont lues **au moment du build** : après toute modification, il faut redéployer le site.
+Ces variables sont lues **au moment du build** : après toute modification, refaire `npm run build` puis `npx wrangler deploy`.
 
 **Supabase → Edge Functions → Secrets** (nécessaires à l'envoi des notifications) :
 
@@ -65,16 +65,16 @@ Règle : l'administrateur ne peut pas réserver ses propres produits. Il lui fau
 - **Supabase gratuit** : un projet sans aucune activité pendant environ une semaine peut être mis en pause. Il se réactive en un clic depuis le tableau de bord Supabase. Le plan Pro (environ 25 $/mois) supprime cette limite.
 - **Confirmation d'email désactivée** (Supabase → Authentication → Providers → Email). C'est pratique mais permet des inscriptions avec de faux emails. À réactiver si l'usage grandit (prévoir alors un service d'envoi d'emails).
 - **Données personnelles** : l'application stocke nom, téléphone et email des clients. Le propriétaire est responsable de ces données : prévoir une mention légale et une politique de confidentialité.
-- **Nom de l'app** : « VenteExpress » est provisoire. Un nom de domaine propre (environ 10 € par an) se branche dans Vercel → Settings → Domains.
+- **Nom de l'app** : « VenteExpress ». Un nom de domaine propre (payant) peut se brancher dans Cloudflare, sur le Worker `venteexpress`.
 
 ## 6. Procédure de transfert
 
 Faire cette étape ensemble, à l'écran, une fois les comptes d'Aymeric créés (email de son choix, mot de passe fort + double authentification).
 
-1. **Comptes** : Aymeric crée un compte GitHub, un compte Vercel et un compte Supabase (création d'une organisation).
+1. **Comptes** : Aymeric crée un compte GitHub, un compte Cloudflare et un compte Supabase (création d'une organisation).
 2. **GitHub** : dépôt → Settings → Danger Zone → *Transfer ownership* vers son compte. Vérifier que le dépôt est **privé**.
 3. **Supabase** : projet → Settings → General → *Transfer project* vers son organisation.
-4. **Vercel** : projet → Settings → General → *Transfer Project* vers son compte. Puis reconnecter le projet au dépôt GitHub (Settings → Git) pour que chaque mise à jour du code redéploie le site. Contrôler les trois variables de la section 3.
+4. **Cloudflare** : mettre le site en ligne depuis le nouveau compte (`npx wrangler login`, `npm run build`, `npx wrangler deploy`). L'adresse change : mettre à jour `src/lib/legal.ts` et les URL dans Supabase → Authentication → URL Configuration. Les clients devront réinstaller l'application et réactiver les notifications.
 5. **Compte administrateur** : Aymeric s'inscrit sur le site avec son email, puis son profil passe au rôle ADMIN (Supabase → SQL Editor) :
    ```sql
    update public.users set role = 'ADMIN' where email = 'email-d-aymeric@exemple.com';
@@ -89,7 +89,7 @@ Faire cette étape ensemble, à l'écran, une fois les comptes d'Aymeric créés
 - [ ] La réservation apparaît dans le tableau de bord avec nom et téléphone
 - [ ] Ajout d'un produit avec photo depuis le tableau de bord
 - [ ] Une notification push arrive sur un téléphone abonné
-- [ ] Les variables de la section 3 sont présentes sur Vercel et sur Supabase
+- [ ] Les variables de la section 3 sont présentes dans les fichiers `.env` et les secrets Supabase
 
 ## 7. Pour un développeur qui reprend le code
 
@@ -102,4 +102,5 @@ Faire cette étape ensemble, à l'écran, une fois les comptes d'Aymeric créés
 - Notifications : Edge Function `supabase/functions/send-product-notifications`. Elle utilise `jsr:@negrel/webpush` (WebCrypto). **Ne pas la remplacer par `npm:web-push`** : il fait planter le runtime Edge. Garder `deno.lock`.
 - Déployer la fonction : `npx supabase functions deploy send-product-notifications --project-ref <ref-du-projet>`.
 - Après une création de table dans Supabase, vérifier que les droits `execute` par défaut ne donnent pas accès à `anon` sur les nouvelles fonctions.
-- `SETUP_WEB_PUSH.md` est un ancien guide : en cas de contradiction, ce document fait foi (la clé privée VAPID se met dans les secrets Supabase, pas dans Vercel).
+- `SETUP_WEB_PUSH.md` est un ancien guide : en cas de contradiction, ce document fait foi (la clé privée VAPID se met dans les secrets Supabase).
+- Mise en ligne : `npm run build` puis `npx wrangler deploy` (configuration dans `wrangler.jsonc`). Un push sur GitHub ne met **pas** le site Cloudflare à jour.

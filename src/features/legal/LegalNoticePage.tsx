@@ -27,9 +27,9 @@ export default function LegalNoticePage() {
       <h2>Hébergement</h2>
       <ul>
         <li>
-          Site : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis —{' '}
-          <a href="https://vercel.com" target="_blank" rel="noopener noreferrer">
-            vercel.com
+          Site : Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis —{' '}
+          <a href="https://www.cloudflare.com" target="_blank" rel="noopener noreferrer">
+            cloudflare.com
           </a>
         </li>
         <li>

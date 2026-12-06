@@ -4,7 +4,7 @@
 // sur les pages légales : rien d'inventé n'est publié.
 export const LEGAL = {
   siteName: 'VenteExpress',
-  siteUrl: 'https://catalogue-vente-express.vercel.app',
+  siteUrl: 'https://venteexpress.catalogue-vente-express.workers.dev',
 
   // Nom et prénom de l'éditeur (ou raison sociale s'il s'agit d'une entreprise)
   editorName: '',
